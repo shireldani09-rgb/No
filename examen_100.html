@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Examen de práctica · Transducción de señales e integración metabólica</title>
+<style>
+  :root{
+    --bg:#0f1720; --paper:#f7f5f0; --ink:#1c2430; --muted:#5b6472; --line:#e2ded3;
+    --accent:#b3552e; --ok:#3f7d5c; --bad:#a04a3d;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:"Avenir Next","Segoe UI",Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--sans); color:var(--ink); background:var(--paper); line-height:1.5; }
+  .wrap{ max-width:820px; margin:0 auto; padding:40px 24px 140px; }
+  header{ margin-bottom:34px; border-bottom:1px solid var(--line); padding-bottom:22px; }
+  header .eyebrow{ font-size:.72rem; text-transform:uppercase; letter-spacing:.12em; color:var(--accent); font-weight:700; }
+  header h1{ font-family:var(--serif); font-size:1.9rem; margin:.3em 0 .25em; }
+  header p{ color:var(--muted); max-width:64ch; }
+  .progressbar{ position:sticky; top:0; background:var(--bg); color:#fff; padding:10px 24px; z-index:50;
+    display:flex; justify-content:space-between; align-items:center; font-size:.82rem; }
+  .progressbar .bar{ flex:1; height:6px; background:#2a3542; border-radius:99px; margin:0 16px; overflow:hidden; }
+  .progressbar .fill{ height:100%; background:var(--accent); width:0%; transition:width .25s; }
+  .topic-section{ margin-bottom:44px; }
+  .topic-section h2{
+    font-family:var(--serif); font-size:1.25rem; margin:0 0 6px; padding-bottom:8px;
+    border-bottom:2px solid var(--ink); display:flex; align-items:center; gap:10px;
+  }
+  .topic-section h2 .n{ font-size:.7rem; background:var(--ink); color:#fff; padding:2px 9px; border-radius:99px; font-family:var(--sans); }
+  .qcard{ background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:14px 0; }
+  .qcard p.q{ font-weight:600; margin:0 0 10px; }
+  .qcard .opts button{
+    display:block; width:100%; text-align:left; padding:9px 12px; margin:6px 0;
+    border:1px solid var(--line); background:#fbf9f4; border-radius:6px; cursor:pointer; font-size:.9rem; font-family:var(--sans);
+  }
+  .qcard .opts button:hover{ background:#f0ece1; }
+  .qcard .opts button.correct{ background:#e2f2e2; border-color:var(--ok); font-weight:600; }
+  .qcard .opts button.wrong{ background:#f6e3e0; border-color:var(--bad); }
+  .feedback{ display:none; margin-top:10px; padding:10px 12px; border-radius:8px; font-size:.86rem; }
+  .feedback.show{ display:block; }
+  .feedback.ok{ background:#eaf5ea; color:#2e5c40; }
+  .feedback.bad{ background:#fbeceA; color:#7a3226; }
+  .feedback b{ display:block; margin-bottom:2px; }
+
+  #finalBtnWrap{
+    position:fixed; bottom:0; left:0; right:0; background:var(--bg); padding:14px 20px;
+    display:flex; justify-content:center; z-index:60; box-shadow:0 -4px 14px rgba(0,0,0,.25);
+  }
+  #finalBtn{
+    background:var(--accent); color:#fff; border:none; padding:12px 28px; border-radius:8px;
+    font-size:.95rem; font-weight:700; cursor:pointer; font-family:var(--sans);
+  }
+  #finalBtn:hover{ opacity:.92; }
+
+  .modal-bg{
+    display:none; position:fixed; inset:0; background:rgba(15,23,32,.7); z-index:100;
+    align-items:flex-start; justify-content:center; overflow-y:auto; padding:40px 16px;
+  }
+  .modal-bg.show{ display:flex; }
+  .modal{ background:#fff; border-radius:14px; max-width:640px; width:100%; padding:30px 32px; }
+  .modal h2{ font-family:var(--serif); margin-top:0; }
+  .modal table{ width:100%; border-collapse:collapse; margin:16px 0; font-size:.88rem; }
+  .modal th, .modal td{ text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
+  .modal th{ background:var(--ink); color:#fff; font-size:.72rem; text-transform:uppercase; }
+  .modal .bar2{ height:8px; border-radius:99px; background:#eee; overflow:hidden; width:100px; }
+  .modal .bar2 span{ display:block; height:100%; }
+  .badge{ font-size:.7rem; padding:2px 8px; border-radius:99px; font-weight:700; }
+  .badge.good{ background:#e2f2e2; color:var(--ok); }
+  .badge.mid{ background:#faf1de; color:#a67c1f; }
+  .badge.weak{ background:#f6e3e0; color:var(--bad); }
+  .modal .reco{ background:#fdf6ef; border-left:4px solid var(--accent); border-radius:8px; padding:14px 16px; margin-top:14px; font-size:.9rem; }
+  .modal .closeBtn{ margin-top:20px; display:inline-block; background:var(--ink); color:#fff; border:none; padding:9px 18px; border-radius:8px; cursor:pointer; font-family:var(--sans); }
+</style>
+</head>
+<body>
+
+<div class="progressbar">
+  <span id="progLabel">0 / 100 respondidas</span>
+  <div class="bar"><div class="fill" id="progFill"></div></div>
+  <span id="progScore">Aciertos: 0</span>
+</div>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Examen de práctica · nivel medio-difícil</div>
+    <h1>100 preguntas: transducción de señales e integración metabólica</h1>
+    <p>10 preguntas por cada uno de los 10 temas de tu guía. Al responder verás de inmediato si acertaste; si fallas, se muestra la respuesta correcta y una explicación breve de por qué. Al terminar, pulsa el botón inferior para ver tu diagnóstico por tema.</p>
+  </header>
+  <div id="quizRoot"></div>
+</div>
+
+<div id="finalBtnWrap"><button id="finalBtn">Ver mi diagnóstico final</button></div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2>Diagnóstico final</h2>
+    <p id="overallScore"></p>
+    <table>
+      <thead><tr><th>Tema</th><th>Aciertos</th><th>%</th><th>Nivel</th></tr></thead>
+      <tbody id="modalBody"></tbody>
+    </table>
+    <div class="reco" id="recoBox"></div>
+    <button class="closeBtn" onclick="document.getElementById('modalBg').classList.remove('show')">Cerrar</button>
+  </div>
+</div>
+
+<script>
+const TOPICS = [
+  "Generalidades",
+  "Tipos de receptores",
+  "Segundos mensajeros",
+  "Proteínas G",
+  "Receptores GPCR",
+  "Receptor de insulina",
+  "Vías metabólicas",
+  "Mecanismos de regulación",
+  "Integración metabólica",
+  "Centros de control metabólico"
+];
+
+const Q = [
+// ---------- TEMA 0: Generalidades ----------
+{t:0,q:"¿Cuál es la secuencia correcta de los 4 pasos generales de la transducción de señales?",
+ opts:["Activación → Unión → Transducción → Respuesta","Unión del ligando → Activación del receptor → Transducción/amplificación → Respuesta celular","Transducción → Unión → Activación → Respuesta","Respuesta → Unión → Activación → Transducción"],
+ c:1, ok:"Primero se une el ligando, luego se activa el receptor, después se transduce y amplifica la señal, y por último ocurre la respuesta celular.",
+ bad:"El orden debe respetar causa-efecto: sin unión no hay activación, y sin activación no hay transducción."},
+{t:0,q:"Una hormona actúa localmente sobre una célula vecina sin pasar por el torrente sanguíneo. Es señalización:",
+ opts:["Endocrina","Paracrina","Autocrina","Yuxtacrina (contacto directo)"],
+ c:1, ok:"Paracrina implica difusión local hacia células cercanas, sin usar la circulación sanguínea.",
+ bad:"Endocrina requiere la sangre; autocrina es sobre la misma célula; yuxtacrina exige contacto físico directo, no solo cercanía."},
+{t:0,q:"Una célula produce una molécula que después actúa sobre receptores de su propia membrana. Es señalización:",
+ opts:["Paracrina","Endocrina","Autocrina","Yuxtacrina"],
+ c:2, ok:"Autocrina es cuando la célula responde a una señal que ella misma generó.",
+ bad:"No hay otra célula involucrada, así que no puede ser paracrina, endocrina ni yuxtacrina."},
+{t:0,q:"¿Por qué es indispensable la amplificación de la señal en las cascadas hormonales?",
+ opts:["Porque las hormonas circulan en concentraciones nano/picomolares y cada paso multiplica el efecto","Porque los receptores se degradan muy rápido","Porque las enzimas metabólicas son inherentemente lentas","Porque el ligando nunca se separa del receptor"],
+ c:0, ok:"Al estar la hormona en concentraciones extremadamente bajas, cada etapa de la cascada multiplica el número de moléculas activadas, generando una respuesta biológica significativa.",
+ bad:"La amplificación no depende de la velocidad de degradación de receptores ni de que el ligando permanezca unido; de hecho, se separa rápidamente."},
+{t:0,q:"Un receptor que se interna en un endosoma y luego se recicla de vuelta a la membrana corresponde a:",
+ opts:["Degradación lisosomal","Secuestro/internalización reversible","Bloqueo intracelular","Producción de proteína inhibitoria"],
+ c:1, ok:"El secuestro clásico interna temporalmente el receptor y lo recicla; por eso es reversible.",
+ bad:"La degradación lisosomal destruye el receptor de forma permanente, no lo recicla."},
+{t:0,q:"¿Cuál mecanismo de desensibilización deja al receptor definitivamente no disponible (no reversible)?",
+ opts:["Secuestro con reciclaje","Disminución de receptores por degradación lisosomal","Bloqueo intracelular temporal","Ninguno, todos son reversibles"],
+ c:1, ok:"Cuando el complejo ligando-receptor se dirige a un lisosoma y se degrada, el receptor no vuelve a la membrana.",
+ bad:"El secuestro y el bloqueo intracelular son procesos reversibles; solo la degradación elimina al receptor de forma permanente."},
+{t:0,q:"Cuando las respuestas de varios receptores distintos convergen sobre una misma proteína para producir un efecto final único, se llama:",
+ opts:["Amplificación","Desensibilización","Integración de señales","Especificidad"],
+ c:2, ok:"La integración de señales combina las respuestas de múltiples receptores en una respuesta neta.",
+ bad:"La amplificación multiplica una sola señal; la desensibilización la apaga; la especificidad se refiere a la relación ligando-receptor, no a la convergencia de varias vías."},
+{t:0,q:"La diferencia principal entre 'generalidad' y 'especificidad' en transducción de señales es:",
+ opts:["La generalidad describe los pasos comunes; la especificidad describe los componentes moleculares concretos de cada vía","Son sinónimos exactos","La especificidad solo aplica a hormonas esteroideas","La generalidad solo aplica a canales iónicos"],
+ c:0, ok:"La generalidad son los 4 pasos comunes a cualquier receptor; la especificidad detalla qué proteínas y moléculas concretas participan en una vía particular.",
+ bad:"No son sinónimos, y ninguna de las dos se limita a un solo tipo de receptor."},
+{t:0,q:"Un ligando hidrofílico típicamente:",
+ opts:["Atraviesa la membrana y se une a receptores nucleares","No atraviesa la membrana y requiere receptor de superficie","Siempre produce respuestas lentas de síntesis proteica","No requiere ningún receptor específico"],
+ c:1, ok:"Por ser hidrofílico, no puede cruzar la bicapa lipídica y necesita un receptor en la superficie celular.",
+ bad:"Atravesar la membrana y unirse a receptores nucleares es propio de ligandos lipofílicos, no hidrofílicos."},
+{t:0,q:"¿Por qué la respuesta a hormonas peptídicas suele ser más rápida que la respuesta a hormonas esteroideas?",
+ opts:["Porque las peptídicas activan proteínas ya existentes (fosforilación), mientras las esteroideas requieren transcripción y síntesis de proteína nueva","Porque las hormonas peptídicas viajan más rápido en la sangre","Porque las hormonas esteroideas no tienen receptor","Porque las peptídicas no requieren amplificación"],
+ c:0, ok:"Actuar sobre proteínas preexistentes (fosforilación) es mucho más rápido que inducir la expresión de un gen completo.",
+ bad:"La velocidad en sangre es igual para ambas; las esteroideas sí tienen receptor (nuclear); y las peptídicas sí se amplifican, de hecho por eso son eficaces en dosis bajas."},
+
+// ---------- TEMA 1: Tipos de receptores ----------
+{t:1,q:"Un receptor con 7 hélices transmembrana, sin actividad catalítica intrínseca, que recluta una proteína G, es:",
+ opts:["Un receptor con actividad guanilato ciclasa","Un GPCR","Un receptor tirosina cinasa","Un canal iónico operado por ligando"],
+ c:1, ok:"Esa es exactamente la estructura y el mecanismo definitorio de un GPCR (receptor serpentina).",
+ bad:"Los otros tipos tienen mecanismos distintos: actividad enzimática propia (guanilato ciclasa, tirosina cinasa) o apertura directa de un poro (canal iónico)."},
+{t:1,q:"¿Cuál de los siguientes es un receptor con actividad tirosina cinasa intrínseca?",
+ opts:["Receptor de insulina","Receptor β-adrenérgico","Receptor de glucagón","Receptor muscarínico de acetilcolina"],
+ c:0, ok:"El receptor de insulina posee su propio dominio catalítico de tirosina cinasa en las subunidades β.",
+ bad:"Los otros tres son GPCR (receptores serpentina) sin actividad catalítica intrínseca."},
+{t:1,q:"Un receptor que genera GMPc mediante su propio dominio catalítico corresponde a:",
+ opts:["Receptor con actividad guanilato ciclasa intrínseca","GPCR acoplado a Gs","Receptor nuclear","Canal iónico"],
+ c:0, ok:"Este tipo de receptor (p. ej. para el péptido natriurético atrial) tiene actividad guanilato ciclasa en su propio dominio intracelular.",
+ bad:"El GMPc por esta vía no depende de proteínas G, receptores nucleares ni de canales iónicos."},
+{t:1,q:"Los receptores nucleares se caracterizan principalmente por:",
+ opts:["Activar segundos mensajeros desde la membrana","Ser factores de transcripción que se unen directamente al DNA","Formar dímeros con actividad de canal iónico","No requerir ningún ligando para activarse"],
+ c:1, ok:"Su función final es actuar como factor de transcripción, uniéndose a regiones reguladoras del DNA.",
+ bad:"No están en la membrana ni generan segundos mensajeros clásicos, y sí requieren la unión de su ligando liposoluble para activarse."},
+{t:1,q:"¿Qué molécula acopladora se asocia típicamente a receptores 'asociados a tirosina cinasa' (no intrínsecos), como los de citocinas?",
+ opts:["Proteína G heterotrimérica","Cinasas Janus, mediante secuencias ITAM/ITIM","Calmodulina","Fosfolipasa D"],
+ c:1, ok:"Estos receptores no tienen actividad catalítica propia; reclutan cinasas Janus asociadas a motivos ITAM/ITIM.",
+ bad:"Las proteínas G son propias de GPCR; la calmodulina actúa río abajo del calcio; la PLD no es la molécula acopladora de este tipo de receptor."},
+{t:1,q:"Un canal iónico operado por ligando se activa mediante:",
+ opts:["Un cambio conformacional directo que abre un poro para iones","Siempre a través de una proteína G","Solo mediante segundos mensajeros lipídicos","Fosforilación exclusiva en el núcleo"],
+ c:0, ok:"La unión del ligando cambia la conformación del canal y abre directamente el poro iónico, sin necesidad de intermediarios.",
+ bad:"No requiere proteína G, segundos mensajeros lipídicos, ni ocurre en el núcleo."},
+{t:1,q:"El receptor de TGF-β posee actividad catalítica intrínseca de tipo:",
+ opts:["Tirosina cinasa","Serina/treonina cinasa","Guanilato ciclasa","Tirosina fosfatasa"],
+ c:1, ok:"El TGF-β actúa sobre un receptor con actividad intrínseca de serina/treonina cinasa.",
+ bad:"No es tirosina cinasa (como insulina), ni guanilato ciclasa, ni fosfatasa."},
+{t:1,q:"Antes de unir su ligando, un receptor nuclear típicamente se encuentra:",
+ opts:["Unido a una proteína inhibitoria que bloquea su dominio de unión al DNA","Ya unido al DNA activando transcripción","Degradado en el proteosoma","Fosforilado por PKA de forma constante"],
+ c:0, ok:"Una proteína inhibitoria bloquea el dominio de unión al DNA hasta que el ligando se une y provoca su liberación.",
+ bad:"Sin ligando el receptor no está activo sobre el DNA, no está degradado de forma sistemática, ni depende de fosforilación por PKA para este mecanismo."},
+{t:1,q:"Los receptores de adhesión (integrinas) transmiten señales principalmente conectándose con:",
+ opts:["El citoesqueleto","La proteína G heterotrimérica","El núcleo directamente","Los canales de potasio"],
+ c:0, ok:"Las integrinas conectan señales extracelulares con el citoesqueleto, provocando su remodelación.",
+ bad:"No dependen de proteínas G ni actúan de forma directa sobre el núcleo o canales de potasio."},
+{t:1,q:"El receptor CD45, con actividad tirosina fosfatasa intrínseca, se caracteriza por:",
+ opts:["Retirar fosfatos de residuos de tirosina","Activar siempre proteínas G","Ser idéntico a los receptores de guanilato ciclasa","Existir solo en el núcleo"],
+ c:0, ok:"Su actividad intrínseca es de fosfatasa: elimina grupos fosfato de tirosinas, efecto opuesto al de una tirosina cinasa.",
+ bad:"No está relacionado con proteínas G ni con guanilato ciclasa, y se localiza en la membrana, no en el núcleo."},
+
+// ---------- TEMA 2: Segundos mensajeros ----------
+{t:2,q:"La adenilato ciclasa cataliza la conversión de:",
+ opts:["ATP en AMPc","GTP en GMPc","PIP2 en IP3 + DAG","ADP en ATP"],
+ c:0, ok:"La adenilato ciclasa ciclota el ATP para formar AMPc, liberando pirofosfato.",
+ bad:"GTP→GMPc lo hace la guanilato ciclasa; PIP2→IP3+DAG lo hace la fosfolipasa C; ADP→ATP es fosforilación oxidativa/sustrato, no función de la adenilato ciclasa."},
+{t:2,q:"¿Qué enzima termina la señal del AMPc?",
+ opts:["Fosfodiesterasa","Adenilato ciclasa","Fosfolipasa C","Proteína cinasa A"],
+ c:0, ok:"Las fosfodiesterasas hidrolizan el AMPc a 5'-AMP, inactivo, terminando la señal.",
+ bad:"La adenilato ciclasa genera AMPc (no lo destruye); la fosfolipasa C actúa sobre otro sustrato; la PKA es activada por AMPc, no lo degrada."},
+{t:2,q:"La forma inactiva de la proteína cinasa A (PKA) es un:",
+ opts:["Monómero libre","Tetrámero R2C2 (2 reguladoras + 2 catalíticas)","Trímero αβγ","Dímero de subunidades catalíticas únicamente"],
+ c:1, ok:"La PKA inactiva es un tetrámero R2C2; la unión de AMPc a las subunidades reguladoras libera las catalíticas activas.",
+ bad:"El trímero αβγ describe a la proteína G, no a la PKA; las otras opciones no corresponden a su estructura real."},
+{t:2,q:"¿Cuántas moléculas de AMPc se requieren para activar completamente a la PKA?",
+ opts:["1","2","4","8"],
+ c:2, ok:"Se necesitan 4 moléculas de AMPc (una por cada sitio en las 2 subunidades reguladoras) para liberar las subunidades catalíticas.",
+ bad:"Con menos de 4 moléculas no se libera completamente el complejo catalítico activo."},
+{t:2,q:"La fosfolipasa C hidroliza el fosfolípido de membrana:",
+ opts:["PIP2 (fosfatidilinositol 4,5-bisfosfato)","Fosfatidilcolina exclusivamente","Colesterol de membrana","ATP unido a membrana"],
+ c:0, ok:"El sustrato específico de la PLC en esta vía es el PIP2, generando IP3 y DAG.",
+ bad:"La fosfatidilcolina es hidrolizada por otras fosfolipasas (PLA2, PLD); el colesterol y el ATP no son sustratos de la PLC en esta vía."},
+{t:2,q:"El IP3, una vez generado, actúa principalmente:",
+ opts:["Activando PKC directamente en la membrana","Abriendo canales de Ca2+ del retículo endoplásmico","Fosforilando proteínas nucleares","Inhibiendo la adenilato ciclasa"],
+ c:1, ok:"El IP3 es hidrofílico, se libera al citosol y se une a receptores del retículo endoplásmico que funcionan como canales de calcio.",
+ bad:"Activar PKC es función del DAG, no del IP3; el IP3 no fosforila proteínas ni actúa sobre la adenilato ciclasa."},
+{t:2,q:"El DAG, al quedar anclado en la membrana, activa a:",
+ opts:["Proteína cinasa C (PKC)","Proteína cinasa A (PKA)","Calmodulina","Adenilato ciclasa"],
+ c:0, ok:"El DAG es el activador clásico de las isoformas de PKC sensibles a él.",
+ bad:"La PKA se activa por AMPc, no por DAG; la calmodulina se activa por calcio; la adenilato ciclasa no es activada por DAG."},
+{t:2,q:"La calmodulina cambia de conformación al unir:",
+ opts:["GTP","3-4 iones de calcio","AMPc","Fosfato inorgánico"],
+ c:1, ok:"La unión cooperativa de 3-4 iones de Ca2+ induce el cambio conformacional que activa a la calmodulina.",
+ bad:"GTP, AMPc y fosfato inorgánico no son los ligandos que activan a la calmodulina."},
+{t:2,q:"El óxido nítrico (NO) es peculiar entre los mensajeros porque:",
+ opts:["Necesita obligatoriamente un receptor de membrana","Puede atravesar la membrana y activar directamente la guanilato ciclasa citosólica","Nunca actúa como segundo mensajero","Solo actúa dentro del núcleo"],
+ c:1, ok:"El NO difunde libremente a través de la membrana y estimula directamente la guanilato ciclasa citosólica, generando GMPc.",
+ bad:"No requiere receptor de membrana (es lo distintivo de esta molécula) y sí funciona como mensajero, pero no exclusivamente nuclear."},
+{t:2,q:"El gradiente de concentración de Ca2+ entre el exterior y el interior celular en reposo es aproximadamente:",
+ opts:["Igual en ambos lados","10 veces mayor fuera que dentro","10,000 veces mayor fuera que dentro","Mayor dentro que fuera"],
+ c:2, ok:"La concentración extracelular (~10⁻³ mol/L) es unas 10,000 veces mayor que la intracelular en reposo (~10⁻⁷ mol/L), lo que permite cambios rápidos al abrirse los canales.",
+ bad:"El gradiente es mucho mayor de lo que sugieren las otras opciones, y siempre es mayor fuera que dentro en reposo."},
+
+// ---------- TEMA 3: Proteínas G ----------
+{t:3,q:"En estado inactivo, la subunidad α de una proteína G heterotrimérica está unida a:",
+ opts:["GTP","GDP","ATP","AMPc"],
+ c:1, ok:"El estado inactivo se define por Gα unida a GDP, formando el trímero con βγ.",
+ bad:"GTP corresponde al estado activo; ATP y AMPc no son los nucleótidos reguladores de esta proteína."},
+{t:3,q:"La activación de la proteína G ocurre cuando:",
+ opts:["Se hidroliza GTP a GDP","Se intercambia GDP por GTP en la subunidad α","La subunidad β se fosforila","Se degrada la subunidad γ"],
+ c:1, ok:"El receptor activado favorece el intercambio de GDP por GTP en Gα, lo cual la activa y la separa de βγ.",
+ bad:"La hidrólisis de GTP a GDP es justamente el paso de apagado, no de activación; la fosforilación de β y la degradación de γ no son parte de este mecanismo."},
+{t:3,q:"La actividad GTPasa intrínseca de la subunidad α sirve para:",
+ opts:["Activar permanentemente la proteína G","Hidrolizar su propio GTP a GDP y apagar la señal","Fosforilar a la adenilato ciclasa","Sintetizar AMPc"],
+ c:1, ok:"Esta actividad propia de Gα le permite auto-inactivarse, regresando al estado GDP sin depender de otra proteína.",
+ bad:"No activa permanentemente la proteína (haría lo contrario), ni fosforila la ciclasa, ni sintetiza AMPc (eso lo hace la adenilato ciclasa)."},
+{t:3,q:"¿Por qué se llama 'GTPasa' y no 'GDPasa' a esta actividad de la subunidad α?",
+ opts:["Porque actúa sobre el sustrato GTP, no sobre GDP","Porque solo actúa en presencia de GDP","Es simplemente una convención sin razón química","Porque hidroliza GDP a GMP"],
+ c:0, ok:"El nombre de la enzima refleja su sustrato: actúa hidrolizando GTP, por eso es GTPasa.",
+ bad:"No depende de la presencia de GDP para actuar, y no hidroliza GDP a GMP; hidroliza GTP a GDP."},
+{t:3,q:"La subunidad Gα_s tiene como efecto principal:",
+ opts:["Activar la adenilato ciclasa","Inhibir la adenilato ciclasa","Activar la fosfolipasa C exclusivamente","Inhibir canales de potasio siempre"],
+ c:0, ok:"La 's' de Gα_s significa 'estimuladora': activa la adenilato ciclasa, aumentando el AMPc.",
+ bad:"Inhibir la adenilato ciclasa es función de Gα_i, no de Gα_s; su efecto principal descrito no es sobre PLC ni canales de K+."},
+{t:3,q:"La subunidad Gα_i tiene como efecto principal:",
+ opts:["Activar la adenilato ciclasa","Inhibir la adenilato ciclasa","Generar GMPc directamente","Activar la PKA sin AMPc"],
+ c:1, ok:"La 'i' de Gα_i significa 'inhibidora': reduce la actividad de la adenilato ciclasa y, por tanto, el AMPc.",
+ bad:"Activar la adenilato ciclasa es función de Gα_s; Gα_i no genera GMPc ni activa la PKA de forma directa."},
+{t:3,q:"La toxina del cólera modifica covalentemente (ADP-ribosila) a:",
+ opts:["Gα_i","Gα_s","La subunidad β","El receptor directamente"],
+ c:1, ok:"Al modificar Gα_s, impide su hidrólisis de GTP, dejándola activada de forma permanente y elevando el AMPc intestinal.",
+ bad:"No actúa sobre Gα_i, ni sobre la subunidad β, ni directamente sobre el receptor."},
+{t:3,q:"La toxina pertussis inactiva a Gα_i mediante:",
+ opts:["Fosforilación directa","ADP-ribosilación que impide su interacción con el receptor","Degradación proteosomal","Bloqueo de su sitio de unión a GDP"],
+ c:1, ok:"La ADP-ribosilación impide que Gα_i interactúe con receptores activados, dejándola funcionalmente inactivada.",
+ bad:"No actúa por fosforilación, degradación proteosomal, ni bloqueando específicamente el sitio de GDP."},
+{t:3,q:"Un mismo ligando, como la adrenalina, puede tener efectos opuestos en distintos tejidos porque:",
+ opts:["Se une a distintos subtipos de receptores acoplados a diferentes subfamilias de Gα (Gs vs Gi)","La adrenalina cambia su estructura química según el tejido","Los tejidos tienen diferente cantidad de agua","No hay explicación fisiológica, es aleatorio"],
+ c:0, ok:"El mismo ligando puede activar receptores acoplados a Gs en un tejido y a Gi en otro, produciendo efectos opuestos sobre el AMPc.",
+ bad:"La estructura de la adrenalina no cambia según el tejido, y el efecto no depende del contenido de agua ni es aleatorio."},
+{t:3,q:"Tras la activación, las subunidades β y γ de la proteína G:",
+ opts:["Se degradan inmediatamente","Permanecen asociadas entre sí y se separan de α","Se fosforilan por PKA de forma obligatoria","Migran directamente al núcleo"],
+ c:1, ok:"El complejo βγ permanece unido y se separa de Gα-GTP; ambas partes pueden interactuar con efectores.",
+ bad:"No se degradan ni migran al núcleo, y su separación de α no depende de fosforilación por PKA."},
+
+// ---------- TEMA 4: GPCR ----------
+{t:4,q:"Los GPCR se caracterizan estructuralmente por poseer:",
+ opts:["Un único dominio transmembrana","7 hélices transmembrana","Actividad tirosina cinasa intrínseca","Un canal iónico integrado"],
+ c:1, ok:"La estructura característica de un GPCR son sus 7 hélices transmembrana (receptor 'serpentina').",
+ bad:"Un único dominio TM es propio de receptores tirosina cinasa; los GPCR no tienen actividad catalítica intrínseca ni un canal iónico integrado."},
+{t:4,q:"El porcentaje aproximado de fármacos actuales que tienen como diana un GPCR es:",
+ opts:["~5%","~30%","~70%","~95%"],
+ c:1, ok:"Se estima que cerca del 30% de los fármacos actuales actúan sobre algún GPCR.",
+ bad:"Las otras cifras no corresponden a la proporción citada para GPCR como diana farmacológica."},
+{t:4,q:"¿Qué parte del GPCR recluta típicamente a la proteína G?",
+ opts:["El extremo N-terminal extracelular","El tercer asa intracelular","La primera asa extracelular","El dominio de unión al ligando exclusivamente"],
+ c:1, ok:"El tercer asa intracelular es la región que típicamente interactúa con la proteína G para acoplarla al receptor.",
+ bad:"El N-terminal y las asas extracelulares participan en la unión del ligando, no en el acoplamiento con la proteína G."},
+{t:4,q:"En el ejemplo clásico de glucagón/adrenalina sobre glucogenólisis, la secuencia correcta es:",
+ opts:["Receptor → Gs → adenilato ciclasa → AMPc → PKA → fosforilasa cinasa → glucógeno fosforilasa","Receptor → Gi → PLC → IP3 → Ca2+","Receptor → tirosina cinasa → Ras → ERK","Receptor → guanilato ciclasa → GMPc"],
+ c:0, ok:"Esta es la vía clásica Gs-adenilato ciclasa-AMPc-PKA que culmina activando la glucógeno fosforilasa.",
+ bad:"Las otras secuencias corresponden a vías distintas (Gq/PLC, receptor tirosina cinasa, guanilato ciclasa), no a la señalización del glucagón/adrenalina sobre glucogenólisis."},
+{t:4,q:"La desensibilización de un receptor β-adrenérgico tras exposición prolongada a la hormona involucra:",
+ opts:["Fosforilación del extremo C-terminal del receptor por una cinasa específica","Degradación inmediata del ligando en el espacio extracelular","Síntesis de novo de una nueva proteína G","Apertura irreversible de canales de calcio"],
+ c:0, ok:"Una cinasa específica del receptor β-adrenérgico fosforila su extremo C-terminal, marcándolo para la desensibilización.",
+ bad:"No depende de degradar el ligando extracelular, de sintetizar una nueva proteína G, ni de canales de calcio irreversibles."},
+{t:4,q:"El receptor muscarínico de acetilcolina pertenece a la familia de:",
+ opts:["Canales iónicos operados por ligando","GPCR","Receptores tirosina cinasa","Receptores nucleares"],
+ c:1, ok:"El receptor muscarínico es un GPCR clásico, distinto del receptor nicotínico (que sí es canal iónico).",
+ bad:"No es un canal iónico (ese es el receptor nicotínico), ni tiene actividad tirosina cinasa, ni es nuclear."},
+{t:4,q:"La rodopsina, receptor implicado en la fototransducción visual, pertenece a la familia de:",
+ opts:["GPCR","Receptores con actividad guanilato ciclasa","Canales iónicos operados por voltaje","Receptores nucleares"],
+ c:0, ok:"La rodopsina es un GPCR activado por fotones de luz, un ejemplo clásico de esta superfamilia.",
+ bad:"No pertenece a las otras categorías mencionadas."},
+{t:4,q:"Los 'GPCR huérfanos' son aquellos:",
+ opts:["De los que se desconoce el ligando natural","Que no tienen proteína G asociada","Que solo existen en modelos animales","Que tienen actividad tirosina cinasa intrínseca"],
+ c:0, ok:"Se llaman huérfanos porque, aunque son GPCR reconocidos, no se conoce (o no se conocía) su ligando natural.",
+ bad:"Sí pueden tener proteína G asociada, existen también en humanos, y por definición un GPCR no tiene actividad tirosina cinasa intrínseca."},
+{t:4,q:"El descubrimiento del ligando de los receptores de orexina llevó al desarrollo de:",
+ opts:["Antibióticos de amplio espectro","Fármacos para narcolepsia e insomnio (p. ej. suvorexant)","Vacunas contra el cólera","Inhibidores de la ECA"],
+ c:1, ok:"El estudio de la orexina y sus receptores condujo a agonistas para narcolepsia y antagonistas como el suvorexant para el insomnio.",
+ bad:"No está relacionado con antibióticos, vacunas contra el cólera, ni inhibidores de la ECA."},
+{t:4,q:"En el músculo liso vascular, la adrenalina puede inhibir la producción de AMPc porque actúa sobre:",
+ opts:["Receptores β-adrenérgicos acoplados a Gs","Receptores α2-adrenérgicos acoplados a Gi","Receptores nicotínicos","Receptores de insulina"],
+ c:1, ok:"En este tejido, la adrenalina activa receptores α2-adrenérgicos acoplados a Gi, que inhiben la adenilato ciclasa.",
+ bad:"Los receptores β-adrenérgicos con Gs producirían el efecto contrario (↑AMPc); los nicotínicos y de insulina no corresponden a este mecanismo."},
+
+// ---------- TEMA 5: Receptor de insulina ----------
+{t:5,q:"El receptor de insulina existe en la membrana como:",
+ opts:["Monómero que dimeriza solo tras unir insulina","Dímero preformado con subunidades α y β","Trímero αβγ","Complejo pentamérico"],
+ c:1, ok:"El receptor de insulina es un dímero preformado, con 2 subunidades α extracelulares y 2 β transmembrana.",
+ bad:"No requiere dimerizar tras la unión del ligando (ya está formado como dímero), ni tiene estructura trimérica o pentamérica."},
+{t:5,q:"La unión de insulina al receptor provoca:",
+ opts:["Autofosforilación de tirosinas en las subunidades β","Fosforilación exclusiva de serinas en las subunidades α","Liberación inmediata de calcio del retículo endoplásmico","Activación directa de una proteína G"],
+ c:0, ok:"La insulina induce la autofosforilación de residuos de tirosina en el dominio intracelular de las subunidades β.",
+ bad:"No actúa fosforilando serinas en α, ni libera calcio del RE, ni activa proteínas G (no es un GPCR)."},
+{t:5,q:"La proteína adaptadora que conecta al receptor de insulina con la vía metabólica PI3K/Akt es:",
+ opts:["IRS (sustrato del receptor de insulina)","Shc","Grb2","SOS"],
+ c:0, ok:"El IRS es fosforilado por el receptor y genera el sitio de anclaje para la PI3K, iniciando la rama metabólica.",
+ bad:"Shc, Grb2 y SOS participan en la rama mitogénica (Ras-ERK), no en la vía metabólica principal."},
+{t:5,q:"La activación de Akt requiere la generación previa de:",
+ opts:["PIP3, por acción de PI3K sobre PIP2","AMPc, por acción de la adenilato ciclasa","IP3, por acción de la fosfolipasa C","GMPc, por acción de la guanilato ciclasa"],
+ c:0, ok:"La PI3K fosforila PIP2 para generar PIP3, que recluta y permite la activación de Akt en la membrana.",
+ bad:"AMPc, IP3 y GMPc son segundos mensajeros de otras vías, no los que activan directamente a Akt."},
+{t:5,q:"La rama mitogénica de la señalización de insulina sigue la secuencia:",
+ opts:["IRS → PI3K → Akt","Shc → Grb2 → SOS → Ras → Raf → MEK → ERK","Receptor → Gs → adenilato ciclasa","PLC → IP3 → Ca2+"],
+ c:1, ok:"Esta es la cascada mitogénica correcta, asociada a las acciones de crecimiento y proliferación de la insulina.",
+ bad:"IRS-PI3K-Akt es la rama metabólica; las otras dos secuencias corresponden a vías de GPCR, no del receptor de insulina."},
+{t:5,q:"El principal efecto de Akt sobre el metabolismo de glucosa en músculo y tejido adiposo es:",
+ opts:["Translocación de GLUT4 a la membrana plasmática","Síntesis de novo de receptores de insulina","Activación de la glucógeno fosforilasa","Inhibición de la PI3K"],
+ c:0, ok:"Akt promueve la translocación de vesículas con GLUT4 hacia la membrana, permitiendo la captación de glucosa.",
+ bad:"No sintetiza nuevos receptores, y activa la glucógeno sintasa (no la fosforilasa); tampoco se inhibe a sí misma vía PI3K."},
+{t:5,q:"El péptido C se libera junto con la insulina en proporción:",
+ opts:["1:1, y es útil clínicamente por su vida media más larga","2:1 a favor del péptido C","No se libera junto con la insulina","Solo se libera en diabetes tipo 2"],
+ c:0, ok:"Insulina y péptido C provienen del mismo precursor y se liberan en proporción equimolar; el péptido C dura más en circulación, lo que lo hace útil como marcador.",
+ bad:"No es 2:1, sí se libera junto con la insulina de forma fisiológica normal, y no es exclusivo de la diabetes tipo 2."},
+{t:5,q:"El estímulo más potente para la secreción de insulina por la célula beta es:",
+ opts:["El aumento de la glucosa plasmática","La epinefrina","El descenso de aminoácidos plasmáticos","La disminución de ATP intracelular"],
+ c:0, ok:"La glucosa es el estímulo fisiológico más potente para la secreción de insulina.",
+ bad:"La epinefrina en realidad inhibe la secreción de insulina; el descenso de aminoácidos y de ATP no estimulan la secreción, sino lo contrario."},
+{t:5,q:"La secuencia intracelular en la célula beta que culmina en la exocitosis de insulina es:",
+ opts:["Entrada de glucosa (GLUT2) → glucólisis/Krebs → ↑ATP → cierre de canales K+ → despolarización → apertura de canales Ca2+ → exocitosis","Entrada de glucosa → activación directa de PKA → exocitosis","Entrada de insulina → autofosforilación → exocitosis","Activación de Gs → AMPc → exocitosis directa"],
+ c:0, ok:"Esta es la secuencia fisiológica correcta que acopla el metabolismo de la glucosa con la secreción de insulina.",
+ bad:"Las otras opciones omiten pasos clave (canales de K+/Ca2+) o mezclan mecanismos que no corresponden a la célula beta."},
+{t:5,q:"La diabetes tipo 2 se caracteriza principalmente por:",
+ opts:["Ausencia total de insulina por destrucción de células beta","Resistencia a la insulina (falla de señalización) más que ausencia de la hormona","Exceso de péptido C sin insulina","Mutación en el gen de GLUT1"],
+ c:1, ok:"En la diabetes tipo 2 suele haber insulina circulante, pero falla la respuesta del receptor o de la vía de señalización.",
+ bad:"La ausencia total de insulina por destrucción de células beta describe a la diabetes tipo 1; no se trata de exceso de péptido C sin insulina, ni de una mutación en GLUT1."},
+
+// ---------- TEMA 6: Vías metabólicas ----------
+{t:6,q:"La enzima reguladora clave (paso comprometido) de la glucólisis es:",
+ opts:["Hexocinasa","Fosfofructocinasa-1 (PFK-1)","Piruvato deshidrogenasa","Aldolasa"],
+ c:1, ok:"La PFK-1 cataliza el paso limitante e irreversible que compromete a la glucosa hacia la glucólisis.",
+ bad:"La hexocinasa fosforila la glucosa pero no es el paso regulador principal de la vía completa; piruvato deshidrogenasa conecta con Krebs, no es parte regulatoria de la glucólisis en sí; la aldolasa no es el punto de control principal."},
+{t:6,q:"La enzima que cataliza el paso limitante de la gluconeogénesis a nivel de fructosa es:",
+ opts:["Fructosa-1,6-bisfosfatasa","Fosfofructocinasa-1","Glucógeno fosforilasa","Piruvato cinasa"],
+ c:0, ok:"La fructosa-1,6-bisfosfatasa revierte el paso de la PFK-1, siendo clave en la regulación de la gluconeogénesis.",
+ bad:"La PFK-1 es de la glucólisis (dirección opuesta); glucógeno fosforilasa pertenece a la glucogenólisis; piruvato cinasa es glucolítica."},
+{t:6,q:"La enzima reguladora de la glucogénesis (síntesis de glucógeno) es:",
+ opts:["Glucógeno sintasa","Glucógeno fosforilasa","Fosforilasa cinasa","Glucocinasa"],
+ c:0, ok:"La glucógeno sintasa es la enzima limitante de la síntesis de glucógeno.",
+ bad:"La glucógeno fosforilasa y la fosforilasa cinasa participan en la degradación del glucógeno, no en su síntesis; la glucocinasa fosforila glucosa, no forma glucógeno."},
+{t:6,q:"La enzima reguladora de la glucogenólisis (degradación de glucógeno) es:",
+ opts:["Glucógeno sintasa","Glucógeno fosforilasa","Hexocinasa","Fructosa-1,6-bisfosfatasa"],
+ c:1, ok:"La glucógeno fosforilasa cataliza el paso limitante de la degradación del glucógeno hacia glucosa-1-fosfato.",
+ bad:"La glucógeno sintasa hace lo opuesto (síntesis); la hexocinasa y la fructosa-1,6-bisfosfatasa no participan en el metabolismo del glucógeno."},
+{t:6,q:"La enzima limitante del ciclo de Krebs mencionada como reguladora clave es:",
+ opts:["Isocitrato deshidrogenasa","Citrato sintasa exclusivamente","Succinato deshidrogenasa","Fumarasa"],
+ c:0, ok:"La isocitrato deshidrogenasa es un punto de control clásico del ciclo de Krebs, activada por ADP/Ca2+ e inhibida por ATP/NADH.",
+ bad:"Aunque la citrato sintasa también regula el ciclo, la enzima destacada como clave en esta guía es la isocitrato deshidrogenasa; succinato deshidrogenasa y fumarasa no son los puntos de control principales citados."},
+{t:6,q:"La enzima que controla la entrada de ácidos grasos a la mitocondria para su oxidación es:",
+ opts:["Carnitina palmitoiltransferasa I (CPT-1)","Acetil-CoA carboxilasa","Lipasa sensible a hormonas","Citrato liasa"],
+ c:0, ok:"CPT-1 es el paso limitante para que los ácidos grasos entren a la mitocondria y puedan oxidarse.",
+ bad:"La acetil-CoA carboxilasa regula la síntesis (no la oxidación) de ácidos grasos; la HSL libera ácidos grasos del tejido adiposo, no controla su entrada mitocondrial; la citrato liasa participa en la lipogénesis citosólica."},
+{t:6,q:"La enzima reguladora de la síntesis de ácidos grasos (lipogénesis) es:",
+ opts:["Acetil-CoA carboxilasa (ACC)","CPT-1","HMG-CoA reductasa","Lipoproteína lipasa"],
+ c:0, ok:"La ACC cataliza el paso limitante de la lipogénesis, produciendo malonil-CoA.",
+ bad:"CPT-1 es de la oxidación de grasas; HMG-CoA reductasa regula la síntesis de colesterol, no de ácidos grasos; la lipoproteína lipasa hidroliza triglicéridos de lipoproteínas circulantes."},
+{t:6,q:"La enzima que inicia la lipólisis en el tejido adiposo es:",
+ opts:["Lipasa sensible a hormonas (HSL)","Acetil-CoA carboxilasa","Glucógeno fosforilasa","Piruvato carboxilasa"],
+ c:0, ok:"La HSL, activada por fosforilación (glucagón/adrenalina), inicia la degradación de triglicéridos almacenados.",
+ bad:"La ACC participa en la síntesis de grasa, no en su degradación; la glucógeno fosforilasa actúa sobre glucógeno, no sobre grasa; la piruvato carboxilasa es de la gluconeogénesis."},
+{t:6,q:"Un aumento de fructosa-2,6-bisfosfato en el hígado favorece:",
+ opts:["Glucólisis (activa PFK-1) e inhibe gluconeogénesis","Gluconeogénesis exclusivamente","β-oxidación de ácidos grasos","Síntesis de glucógeno exclusivamente, sin afectar glucólisis"],
+ c:0, ok:"La fructosa-2,6-bisfosfato activa alostéricamente la PFK-1 e inhibe la fructosa-1,6-bisfosfatasa, favoreciendo la glucólisis sobre la gluconeogénesis.",
+ bad:"No favorece la gluconeogénesis (hace lo contrario), no está directamente ligada a la β-oxidación, y su efecto principal es sobre la glucólisis, no exclusivamente sobre el glucógeno."},
+{t:6,q:"Una relación AMP/ATP alta (bajo estado energético) activa alostéricamente principalmente a:",
+ opts:["PFK-1, favoreciendo la glucólisis","Glucógeno sintasa, favoreciendo el almacenamiento","ACC, favoreciendo la lipogénesis","CPT-1 inhibiéndola"],
+ c:0, ok:"El AMP alto es una señal de bajo estado energético que activa la PFK-1 para generar más ATP vía glucólisis.",
+ bad:"Un bajo estado energético no favorece el almacenamiento (glucógeno sintasa) ni la lipogénesis (ACC), y no inhibe CPT-1: más bien se favorece la oxidación de grasas para obtener energía."},
+
+// ---------- TEMA 7: Mecanismos de regulación ----------
+{t:7,q:"La regulación alostérica se caracteriza por:",
+ opts:["Ser inmediata y no requerir síntesis de proteína nueva","Requerir horas o días para manifestarse","Cambiar la cantidad total de enzima presente","Depender siempre de la transcripción génica"],
+ c:0, ok:"Un metabolito se une a un sitio distinto del activo y cambia la actividad de la enzima en segundos, sin necesidad de sintetizar proteína nueva.",
+ bad:"Cambiar la cantidad de enzima y requerir transcripción/horas-días describe a la inducción/represión enzimática, no a la regulación alostérica."},
+{t:7,q:"La modificación covalente más común en la regulación metabólica hormonal es:",
+ opts:["Fosforilación/desfosforilación","Metilación del DNA","Glucosilación irreversible","Ubiquitinación para degradación inmediata"],
+ c:0, ok:"La fosforilación por cinasas y la desfosforilación por fosfatasas es el mecanismo dominante de regulación rápida por hormonas como insulina y glucagón.",
+ bad:"La metilación del DNA es un mecanismo epigenético distinto; la glucosilación y la ubiquitinación no son los mecanismos típicos de regulación metabólica rápida descritos aquí."},
+{t:7,q:"La inducción/represión enzimática regula principalmente:",
+ opts:["La cantidad de enzima presente, de forma lenta (horas-días)","La actividad instantánea de la enzima en segundos","Solo enzimas mitocondriales","Únicamente la localización subcelular de la enzima"],
+ c:0, ok:"Este mecanismo cambia cuánta enzima hay disponible, mediante transcripción y traducción, por lo que es lento.",
+ bad:"La actividad instantánea en segundos es propia de la regulación alostérica o covalente, no de la inducción/represión; tampoco se limita a enzimas mitocondriales ni solo afecta la localización."},
+{t:7,q:"La compartimentalización como mecanismo regulador sirve principalmente para:",
+ opts:["Evitar ciclos fútiles al separar vías opuestas en distintos compartimentos celulares","Acelerar la degradación de todas las enzimas","Impedir la síntesis de segundos mensajeros","Eliminar la necesidad de regulación hormonal"],
+ c:0, ok:"Al separar, por ejemplo, la síntesis de ácidos grasos (citosol) de su oxidación (mitocondria), se evita que ambas vías ocurran simultáneamente de forma descontrolada.",
+ bad:"No acelera la degradación general de enzimas, no impide la generación de segundos mensajeros, y no elimina la necesidad de regulación hormonal; de hecho, la complementa."},
+{t:7,q:"Las isoenzimas hexocinasa y glucocinasa difieren principalmente en:",
+ opts:["Afinidad por sustrato y sensibilidad a inhibición por producto","Ambas tienen exactamente las mismas propiedades cinéticas","Solo en el nombre, sin diferencia funcional","La glucocinasa es inhibida fuertemente por glucosa-6-fosfato, igual que la hexocinasa"],
+ c:0, ok:"La hexocinasa (ubicua) tiene alta afinidad y se inhibe por su producto; la glucocinasa (hepática/célula beta) tiene baja afinidad y no se inhibe por producto, permitiendo captar glucosa proporcionalmente a su concentración.",
+ bad:"Sí tienen propiedades cinéticas distintas, no es solo una diferencia de nombre, y la glucocinasa justamente NO se inhibe fuertemente por su producto, a diferencia de la hexocinasa."},
+{t:7,q:"La regulación recíproca implica que:",
+ opts:["Una misma señal activa una vía e inhibe simultáneamente la vía opuesta","Dos señales distintas siempre activan la misma vía","Una vía metabólica nunca puede ser regulada por más de una hormona","Solo las vías catabólicas tienen regulación recíproca"],
+ c:0, ok:"Por ejemplo, la PKA activada por glucagón simultáneamente activa la fosforilasa (glucogenólisis) e inactiva la glucógeno sintasa (glucogénesis), evitando ciclos fútiles.",
+ bad:"No se trata de que dos señales distintas activen siempre la misma vía, ni de que una vía solo pueda tener un regulador; la regulación recíproca aplica tanto a vías anabólicas como catabólicas."},
+{t:7,q:"En general, ¿qué efecto tiene la fosforilación sobre la glucógeno sintasa?",
+ opts:["La inactiva (se activa al desfosforilarse)", "La activa siempre","No tiene ningún efecto sobre su actividad","La degrada permanentemente"],
+ c:0, ok:"La glucógeno sintasa es una enzima anabólica que se inactiva al fosforilarse (por PKA, vía glucagón) y se activa cuando se desfosforila (favorecido por insulina).",
+ bad:"No la activa la fosforilación (haría lo contrario), sí tiene un efecto claro sobre su actividad, y la fosforilación no implica su degradación."},
+{t:7,q:"¿Qué efecto tiene la fosforilación sobre la glucógeno fosforilasa?",
+ opts:["La activa","La inactiva","No tiene efecto","La convierte en glucógeno sintasa"],
+ c:0, ok:"La glucógeno fosforilasa, enzima catabólica, se activa al fosforilarse (por acción de PKA vía glucagón/adrenalina).",
+ bad:"No la inactiva (haría lo contrario de lo esperado en una vía catabólica activada por glucagón), sí tiene efecto claro, y no se convierte en otra enzima distinta."},
+{t:7,q:"La disponibilidad de sustrato como mecanismo regulador significa que:",
+ opts:["La concentración del propio sustrato puede limitar la velocidad de una vía, independientemente de cambios enzimáticos","Solo importa la cantidad de enzima, nunca la de sustrato","El sustrato nunca afecta la velocidad de una reacción enzimática","Es sinónimo exacto de regulación alostérica"],
+ c:0, ok:"Aun sin cambios en la actividad o cantidad de enzima, si el sustrato escasea o abunda, la velocidad de la vía cambia en consecuencia.",
+ bad:"La cantidad de enzima no es lo único relevante; el sustrato sí afecta la velocidad de reacción, y este mecanismo no es lo mismo que la regulación alostérica (que implica un efector distinto al sustrato)."},
+{t:7,q:"¿Cuál de los siguientes NO es uno de los mecanismos recurrentes de regulación metabólica?",
+ opts:["Regulación alostérica","Modificación covalente","Inducción/represión enzimática","Replicación del ADN"],
+ c:3, ok:"La replicación del ADN es un proceso de división celular, no un mecanismo de regulación de la actividad o cantidad de enzimas metabólicas.",
+ bad:"Los otros tres sí son mecanismos clásicos de regulación metabólica descritos en la guía."},
+
+// ---------- TEMA 8: Integración metabólica ----------
+{t:8,q:"En el estado alimentado (posprandial) predomina la acción de:",
+ opts:["Insulina","Glucagón","Cortisol exclusivamente","Adrenalina exclusivamente"],
+ c:0, ok:"Tras una comida, la insulina domina, promoviendo el almacenamiento de glucosa, ácidos grasos y proteínas.",
+ bad:"Glucagón, cortisol y adrenalina son hormonas que predominan en estados de ayuno o estrés, no en el estado alimentado."},
+{t:8,q:"En el ayuno breve (de pocas horas) predomina la acción de:",
+ opts:["Insulina","Glucagón","Estrógenos","Vitamina D"],
+ c:1, ok:"El glucagón moviliza el glucógeno hepático para mantener la glucemia durante las primeras horas de ayuno.",
+ bad:"La insulina predomina en estado alimentado, no en ayuno; los estrógenos y la vitamina D no son las hormonas reguladoras clave de la glucemia en el ayuno breve."},
+{t:8,q:"En el ayuno prolongado, el hígado produce, a partir de acetil-CoA, principalmente:",
+ opts:["Cuerpos cetónicos","Glucógeno adicional","Insulina","Colesterol en grandes cantidades como prioridad"],
+ c:0, ok:"Cuando el glucógeno hepático se agota, el hígado convierte el exceso de acetil-CoA en cuerpos cetónicos como combustible alternativo.",
+ bad:"El glucógeno se agota, no se sintetiza adicionalmente; el hígado no produce insulina; la síntesis de colesterol no es la prioridad metabólica en el ayuno prolongado."},
+{t:8,q:"Durante el ejercicio, la hormona que predomina para movilizar sustratos energéticos rápidamente es:",
+ opts:["Insulina","Adrenalina","Vitamina D","Progesterona"],
+ c:1, ok:"La adrenalina activa rápidamente la glucogenólisis muscular/hepática y la lipólisis para asegurar sustrato energético durante el ejercicio.",
+ bad:"La insulina disminuye durante el ejercicio intenso; la vitamina D y la progesterona no son las hormonas reguladoras clave en este contexto."},
+{t:8,q:"El cortisol favorece principalmente:",
+ opts:["Gluconeogénesis y proteólisis muscular (aporta sustratos)","Síntesis de glucógeno exclusivamente","Captación de glucosa vía GLUT4","Síntesis de insulina en el páncreas"],
+ c:0, ok:"El cortisol, de acción catabólica y lenta (receptor nuclear), favorece la degradación de proteína muscular para aportar sustratos a la gluconeogénesis hepática.",
+ bad:"No favorece la síntesis de glucógeno ni la captación de glucosa (efectos de insulina), y no estimula la síntesis de insulina."},
+{t:8,q:"Los cuerpos cetónicos permiten reducir la necesidad de:",
+ opts:["Degradar proteína muscular para gluconeogénesis, al servir como combustible alternativo para el cerebro","Producir insulina en el páncreas","Realizar glucólisis en cualquier tejido","Absorber glucosa en el intestino"],
+ c:0, ok:"Al usar cuerpos cetónicos como combustible, el cerebro reduce su demanda de glucosa, disminuyendo la necesidad de degradar proteína muscular.",
+ bad:"No están relacionados directamente con la producción de insulina, ni eliminan la glucólisis en general, ni afectan la absorción intestinal de glucosa."},
+{t:8,q:"En términos de tipo de señal metabólica, la insulina es:",
+ opts:["Anabólica","Catabólica","Neutra, sin efecto neto","Exclusivamente mitogénica, sin efecto metabólico"],
+ c:0, ok:"La insulina promueve el almacenamiento de energía (glucógeno, grasa, proteína): es la hormona anabólica por excelencia.",
+ bad:"No es catabólica ni neutra, y aunque tiene efectos mitogénicos, también tiene un fuerte efecto metabólico anabólico."},
+{t:8,q:"Glucagón, adrenalina y cortisol comparten ser hormonas de tipo:",
+ opts:["Anabólico","Catabólico","Exclusivamente reproductivo","Sin relación con el metabolismo energético"],
+ c:1, ok:"Las tres movilizan reservas energéticas (glucógeno, grasa, proteína) en lugar de almacenarlas: son catabólicas.",
+ bad:"No son anabólicas (harían lo contrario), no son hormonas exclusivamente reproductivas, y sí tienen relación directa con el metabolismo energético."},
+{t:8,q:"Tras aproximadamente 24 horas de ayuno, ¿qué reserva se agota principalmente, forzando el cambio hacia gluconeogénesis?",
+ opts:["El glucógeno hepático","Las reservas de vitamina D","El colesterol circulante","Las reservas de calcio óseo"],
+ c:0, ok:"El glucógeno hepático se agota en aproximadamente un día de ayuno, obligando al organismo a depender de la gluconeogénesis.",
+ bad:"La vitamina D, el colesterol y el calcio óseo no son las reservas energéticas que determinan este cambio metabólico."},
+{t:8,q:"En la cetoacidosis diabética, la ausencia de insulina provoca que el cuerpo:",
+ opts:["Active lipólisis y β-oxidación sin freno, generando exceso de cuerpos cetónicos","Detenga por completo la producción de glucosa hepática","Aumente la captación de glucosa por GLUT4","Elimine la necesidad de gluconeogénesis"],
+ c:0, ok:"Sin insulina, el organismo interpreta un estado de 'ayuno' aunque haya glucosa circulante, activando sin freno la lipólisis y la β-oxidación, generando exceso de cuerpos cetónicos y acidosis.",
+ bad:"La producción hepática de glucosa en realidad aumenta (gluconeogénesis sin freno), la captación por GLUT4 disminuye al faltar insulina, y la gluconeogénesis no se elimina, se exagera."},
+
+// ---------- TEMA 9: Centros de control metabólico ----------
+{t:9,q:"El único órgano capaz de liberar glucosa libre a la sangre desde el glucógeno almacenado en cantidades relevantes es:",
+ opts:["El hígado","El músculo esquelético","El tejido adiposo","El corazón"],
+ c:0, ok:"Solo el hígado (y en menor medida el riñón) posee glucosa-6-fosfatasa, necesaria para liberar glucosa libre a la circulación.",
+ bad:"El músculo, el tejido adiposo y el corazón carecen de esta enzima en cantidad relevante para exportar glucosa a la sangre."},
+{t:9,q:"El músculo esquelético no puede liberar glucosa libre a la sangre porque:",
+ opts:["Carece de glucosa-6-fosfatasa","No tiene glucógeno almacenado","No tiene GLUT4","No realiza glucólisis"],
+ c:0, ok:"Aunque el músculo almacena glucógeno y lo degrada para uso propio, carece de la enzima glucosa-6-fosfatasa necesaria para exportar glucosa libre.",
+ bad:"El músculo sí almacena glucógeno, sí tiene GLUT4 y sí realiza glucólisis activamente; lo que le falta es la capacidad de liberar glucosa a la sangre."},
+{t:9,q:"El transportador de glucosa hepático de baja afinidad, que permite 'amortiguar' la glucemia, es:",
+ opts:["GLUT1","GLUT2 (junto con glucocinasa)","GLUT4","GLUT5"],
+ c:1, ok:"GLUT2, de baja afinidad, junto con la glucocinasa (tampoco inhibida por producto), permite al hígado captar glucosa en proporción a su concentración plasmática.",
+ bad:"GLUT1 es de alta afinidad (cerebro/barrera hematoencefálica); GLUT4 es sensible a insulina (músculo/adiposo); GLUT5 es transportador de fructosa."},
+{t:9,q:"El transportador de glucosa sensible a insulina, presente en músculo y tejido adiposo, es:",
+ opts:["GLUT1","GLUT2","GLUT4","GLUT5"],
+ c:2, ok:"GLUT4 es el único de esta familia que transloca a la membrana específicamente en respuesta a la señal de insulina.",
+ bad:"GLUT1 y GLUT2 son independientes de insulina; GLUT5 transporta principalmente fructosa, no es el transportador sensible a insulina."},
+{t:9,q:"El cerebro capta glucosa principalmente mediante:",
+ opts:["GLUT1/GLUT3, independientes de insulina","GLUT4, dependiente de insulina","GLUT2 exclusivamente","No capta glucosa, solo cuerpos cetónicos"],
+ c:0, ok:"El cerebro utiliza transportadores independientes de insulina (GLUT1/GLUT3), captando glucosa según su concentración plasmática.",
+ bad:"El cerebro no depende de GLUT4 (esa dependencia es de músculo/adiposo), no usa GLUT2 como transportador principal, y en condiciones normales sí depende fuertemente de la glucosa, no solo de cetonas."},
+{t:9,q:"En el ayuno prolongado, ¿qué combustible alternativo puede usar parcialmente el cerebro?",
+ opts:["Cuerpos cetónicos","Ácidos grasos libres directamente","Glucógeno propio almacenado en grandes cantidades","Aminoácidos de cadena ramificada exclusivamente"],
+ c:0, ok:"El cerebro puede adaptarse a usar cuerpos cetónicos producidos por el hígado, reduciendo su dependencia exclusiva de la glucosa.",
+ bad:"El cerebro no puede usar ácidos grasos libres directamente como combustible principal (no cruzan bien la barrera hematoencefálica), no almacena grandes reservas de glucógeno, y no depende exclusivamente de aminoácidos ramificados."},
+{t:9,q:"Durante la lipólisis, el tejido adiposo libera principalmente:",
+ opts:["Ácidos grasos libres y glicerol","Glucosa libre","Cuerpos cetónicos directamente","Insulina"],
+ c:0, ok:"La HSL degrada los triglicéridos almacenados, liberando ácidos grasos libres y glicerol a la circulación.",
+ bad:"El tejido adiposo no libera glucosa (no tiene glucosa-6-fosfatasa relevante), no produce cuerpos cetónicos directamente (eso lo hace el hígado a partir de acetil-CoA), y no secreta insulina."},
+{t:9,q:"El glicerol liberado por el tejido adiposo es utilizado principalmente por:",
+ opts:["El hígado, como sustrato de gluconeogénesis","El músculo, para glucogénesis directa","El cerebro, como combustible principal","El riñón, para excreción inmediata sin uso metabólico"],
+ c:0, ok:"El tejido adiposo tiene poca actividad de glicerol cinasa, por lo que exporta el glicerol al hígado, que sí puede usarlo como sustrato gluconeogénico.",
+ bad:"El músculo no realiza glucogénesis a partir de glicerol de forma relevante, el cerebro no lo usa como combustible principal, y el riñón no simplemente lo excreta sin utilidad metabólica."},
+{t:9,q:"El riñón, además de su función excretora, puede contribuir de forma menor a:",
+ opts:["Gluconeogénesis","Síntesis de glucógeno como reserva principal del cuerpo","Producción primaria de insulina","Síntesis de la mayoría de los cuerpos cetónicos del organismo"],
+ c:0, ok:"El riñón, junto con el hígado, puede realizar gluconeogénesis, aunque en menor proporción, especialmente relevante en ayuno prolongado.",
+ bad:"No es la reserva principal de glucógeno del cuerpo (eso es el hígado y el músculo), no produce insulina, y la producción principal de cuerpos cetónicos ocurre en el hígado."},
+{t:9,q:"¿Qué órgano actúa como el 'gran integrador' metabólico por su capacidad de sintetizar y liberar glucosa, además de producir cuerpos cetónicos?",
+ opts:["El hígado","El tejido adiposo","El músculo esquelético","El páncreas exocrino"],
+ c:0, ok:"El hígado combina glucogenólisis, gluconeogénesis y cetogénesis, funcionando como el principal centro de integración metabólica.",
+ bad:"El tejido adiposo almacena/libera grasa pero no sintetiza glucosa; el músculo no libera glucosa a la sangre; el páncreas exocrino no cumple esta función integradora."}
+];
+
+// ---------------- Render ----------------
+const root = document.getElementById('quizRoot');
+const state = {}; // qIndex -> {correct: bool}
+let answeredCount = 0, correctCount = 0;
+
+TOPICS.forEach((topicName, ti) => {
+  const sec = document.createElement('div');
+  sec.className = 'topic-section';
+  sec.innerHTML = `<h2>${ti+1}. ${topicName} <span class="n">10 preguntas</span></h2>`;
+  root.appendChild(sec);
+
+  Q.filter(item => item.t === ti).forEach((item, localIdx) => {
+    const globalIdx = Q.indexOf(item);
+    const card = document.createElement('div');
+    card.className = 'qcard';
+    card.innerHTML = `<p class="q">${localIdx+1}. ${item.q}</p><div class="opts"></div><div class="feedback"></div>`;
+    const optsDiv = card.querySelector('.opts');
+    const fb = card.querySelector('.feedback');
+    item.opts.forEach((optText, oi) => {
+      const btn = document.createElement('button');
+      btn.textContent = optText;
+      btn.onclick = () => {
+        if (state[globalIdx] !== undefined) return; // already answered
+        [...optsDiv.children].forEach(b => b.disabled = true);
+        const isCorrect = oi === item.c;
+        state[globalIdx] = { correct: isCorrect };
+        answeredCount++;
+        if (isCorrect) {
+          correctCount++;
+          btn.classList.add('correct');
+          fb.classList.add('show','ok');
+          fb.innerHTML = `<b>¡Correcto!</b>${item.ok}`;
+        } else {
+          btn.classList.add('wrong');
+          [...optsDiv.children][item.c].classList.add('correct');
+          fb.classList.add('show','bad');
+          fb.innerHTML = `<b>Incorrecto. Respuesta correcta: "${item.opts[item.c]}"</b>${item.bad}`;
+        }
+        updateProgress();
+      };
+      optsDiv.appendChild(btn);
+    });
+    sec.appendChild(card);
+  });
+});
+
+function updateProgress(){
+  document.getElementById('progLabel').textContent = `${answeredCount} / 100 respondidas`;
+  document.getElementById('progScore').textContent = `Aciertos: ${correctCount}`;
+  document.getElementById('progFill').style.width = (answeredCount) + '%';
+}
+
+document.getElementById('finalBtn').onclick = () => {
+  const perTopic = TOPICS.map((name, ti) => {
+    const idxs = Q.map((q,i)=>({q,i})).filter(x => x.q.t === ti).map(x=>x.i);
+    const answered = idxs.filter(i => state[i] !== undefined);
+    const correct = answered.filter(i => state[i].correct).length;
+    return { name, total: idxs.length, answered: answered.length, correct };
+  });
+
+  let bodyHtml = '';
+  const weakTopics = [];
+  const midTopics = [];
+  perTopic.forEach(t => {
+    const pct = t.answered ? Math.round((t.correct / t.answered) * 100) : 0;
+    let badge, cls;
+    if (t.answered === 0) { badge = 'Sin responder'; cls='mid'; }
+    else if (pct >= 80) { badge = 'Dominado'; cls='good'; }
+    else if (pct >= 60) { badge = 'A reforzar'; cls='mid'; midTopics.push(t.name); }
+    else { badge = 'Débil'; cls='weak'; weakTopics.push(t.name); }
+    bodyHtml += `<tr><td>${t.name}</td><td>${t.correct}/${t.answered || t.total}</td><td>${t.answered ? pct+'%' : '—'}</td><td><span class="badge ${cls}">${badge}</span></td></tr>`;
+  });
+  document.getElementById('modalBody').innerHTML = bodyHtml;
+
+  const totalAnswered = perTopic.reduce((s,t)=>s+t.answered,0);
+  const totalCorrect = perTopic.reduce((s,t)=>s+t.correct,0);
+  const overallPct = totalAnswered ? Math.round((totalCorrect/totalAnswered)*100) : 0;
+  document.getElementById('overallScore').innerHTML = `Respondiste <b>${totalAnswered}/100</b> preguntas, con <b>${totalCorrect} aciertos (${overallPct}%)</b>.`;
+
+  let reco = '';
+  if (totalAnswered < 100) {
+    reco += `<p><b>Aún te faltan ${100-totalAnswered} preguntas por responder</b> — completa el examen para un diagnóstico más preciso.</p>`;
+  }
+  if (weakTopics.length) {
+    reco += `<p><b>Prioridad alta — reforzar antes que nada:</b> ${weakTopics.join(', ')}. Vuelve a leer esas secciones completas de tu guía, no solo el resumen, y rehaz estas preguntas después.</p>`;
+  }
+  if (midTopics.length) {
+    reco += `<p><b>Repaso ligero recomendado:</b> ${midTopics.join(', ')}. Revisa las tablas comparativas y los mecanismos paso a paso de esos temas.</p>`;
+  }
+  if (!weakTopics.length && !midTopics.length && totalAnswered === 100) {
+    reco += `<p><b>Buen dominio general.</b> Antes del examen, repasa rápidamente el glosario completo y los casos clínicos para no perder puntos por detalle.</p>`;
+  }
+  document.getElementById('recoBox').innerHTML = reco;
+  document.getElementById('modalBg').classList.add('show');
+};
+</script>
+</body>
+</html>
